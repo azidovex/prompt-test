@@ -410,11 +410,10 @@ def test_tool_argument_failures_are_private(sample_request: PromptRequest) -> No
 def test_provider_tool_normalization() -> None:
     args = {"city": "Delhi"}
     call = {"name": "weather", "arguments": args}
-    with (
-        OpenAIProvider(api_key="test") as openai,
-        AnthropicProvider(api_key="test") as anthropic,
-        OllamaProvider() as ollama,
-    ):
+    openai = OpenAIProvider(api_key="test")
+    anthropic = AnthropicProvider(api_key="test")
+    ollama = OllamaProvider()
+    with openai, anthropic, ollama:
         message = {
             "content": None,
             "tool_calls": [{"function": {"name": "weather", "arguments": '{"city":"Delhi"}'}}],
