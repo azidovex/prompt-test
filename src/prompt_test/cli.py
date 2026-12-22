@@ -5,7 +5,7 @@ Provides:
 - ``prompt-test run [pytest_args...]``: run pytest with JSON reporting & Rich summary.
 - ``prompt-test diff [git_ref]``: compare current run against a git ref or baseline file.
 - ``prompt-test report``: render standalone HTML and/or JUnit XML reports.
-- ``prompt-test cache clear|stats``: manage the SQLite response cache.
+- ``prompt-test cache clear|stats|prune``: manage the SQLite response cache.
 - ``prompt-test --version``: print the installed version.
 """
 
@@ -47,7 +47,7 @@ app = typer.Typer(
 )
 cache_app = typer.Typer(
     name="cache",
-    help="Inspect or clear the local SQLite prompt response cache.",
+    help="Inspect, prune, or clear the local SQLite prompt response cache.",
     no_args_is_help=True,
 )
 app.add_typer(cache_app, name="cache")
@@ -65,7 +65,7 @@ redact_secrets = true
 
 [cache]
 enabled = true
-directory = ".prompt_test_cache"
+directory = ".prompt-test-cache"
 max_entries = 10000
 
 [budget]
@@ -466,7 +466,7 @@ def cache_stats(
             "-d",
             help="Cache directory or SQLite database file path.",
         ),
-    ] = Path(".prompt_test_cache"),
+    ] = Path(".prompt-test-cache"),
 ) -> None:
     """Display SQLite cache statistics (entries, hit rate, size, path)."""
     console = Console()
@@ -499,7 +499,7 @@ def cache_clear(
             "-d",
             help="Cache directory or SQLite database file path.",
         ),
-    ] = Path(".prompt_test_cache"),
+    ] = Path(".prompt-test-cache"),
 ) -> None:
     """Remove all cached prompt responses from the SQLite cache."""
     console = Console()
@@ -514,3 +514,54 @@ def cache_clear(
         raise typer.Exit(code=1) from exc
 
     console.print(f"[green]Cleared {removed:,} cached entry(ies)[/green] from {db_path}.")
+
+
+@cache_app.command("prune")
+def cache_prune(
+    max_age_days: Annotated[
+        float | None,
+        typer.Option("--max-age-days", help="Remove entries older than N days."),
+    ] = None,
+    max_entries: Annotated[
+        int | None,
+        typer.Option("--max-entries", help="Keep at most M newest entries."),
+    ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Report removals without deleting."),
+    ] = False,
+    cache_dir: Annotated[
+        Path,
+        typer.Option("--cache-dir", "-d", help="Cache directory."),
+    ] = Path(".prompt-test-cache"),
+) -> None:
+    """Prune old and/or excess entries from the SQLite cache."""
+    if max_age_days is None and max_entries is None:
+        raise typer.BadParameter("Provide at least one of --max-age-days or --max-entries.")
+    if max_age_days is not None and max_age_days < 0:
+        raise typer.BadParameter("--max-age-days must be non-negative.")
+    if max_entries is not None and max_entries < 0:
+        raise typer.BadParameter("--max-entries must be non-negative.")
+    console = Console()
+    err_console = Console(stderr=True)
+    db_path = (
+        cache_dir
+        if cache_dir.suffix in {".sqlite", ".sqlite3", ".db"}
+        else cache_dir / "cache.sqlite"
+    )
+    verb = "Would prune" if dry_run else "Pruned"
+    if not db_path.is_file():
+        console.print(f"{verb} 0 entries.")
+        return
+    try:
+        with ResponseCache(path=cache_dir) as cache:
+            removed = cache.prune(
+                max_age_seconds=(None if max_age_days is None else max_age_days * 86_400),
+                max_entries=max_entries,
+                dry_run=dry_run,
+            )
+    except PromptTestError as exc:
+        err_console.print(f"[red]Error:[/red] {redact_text(str(exc))}")
+        raise typer.Exit(code=1) from exc
+    suffix = " (dry run)" if dry_run else ""
+    console.print(f"{verb} {removed} entries.{suffix}")

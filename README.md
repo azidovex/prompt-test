@@ -268,6 +268,7 @@ prompt-test report --html prompt-test-report.html --junit prompt-test-junit.xml
 
 # Inspect or clear the local SQLite response cache
 prompt-test cache stats
+prompt-test cache prune --max-age-days 30 --max-entries 1000 --dry-run
 prompt-test cache clear
 ```
 
