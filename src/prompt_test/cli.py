@@ -508,6 +508,7 @@ def cache_clear(
     try:
         with ResponseCache(path=cache_dir) as cache:
             removed = cache.clear()
+            db_path = cache.path
     except PromptTestError as exc:
         err_console.print(f"[red]Error:[/red] {redact_text(str(exc))}")
         raise typer.Exit(code=1) from exc
