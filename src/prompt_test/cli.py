@@ -513,3 +513,58 @@ def cache_clear(
         raise typer.Exit(code=1) from exc
 
     console.print(f"[green]Cleared {removed:,} cached entry(ies)[/green] from {db_path}.")
+
+
+@cache_app.command("prune")
+def cache_prune(
+    max_age_days: Annotated[
+        float | None,
+        typer.Option("--max-age-days", help="Remove entries older than N days."),
+    ] = None,
+    max_entries: Annotated[
+        int | None,
+        typer.Option("--max-entries", help="Keep at most M newest entries."),
+    ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Report removals without deleting."),
+    ] = False,
+    cache_dir: Annotated[
+        Path,
+        typer.Option("--cache-dir", "-d", help="Cache directory."),
+    ] = Path(".prompt-test-cache"),
+) -> None:
+    """Prune old and/or excess entries from the SQLite cache."""
+    if max_age_days is None and max_entries is None:
+        raise typer.BadParameter(
+            "Provide at least one of --max-age-days or --max-entries."
+        )
+    if max_age_days is not None and max_age_days < 0:
+        raise typer.BadParameter("--max-age-days must be non-negative.")
+    if max_entries is not None and max_entries < 0:
+        raise typer.BadParameter("--max-entries must be non-negative.")
+    console = Console()
+    err_console = Console(stderr=True)
+    db_path = (
+        cache_dir
+        if cache_dir.suffix in {".sqlite", ".sqlite3", ".db"}
+        else cache_dir / "cache.sqlite"
+    )
+    verb = "Would prune" if dry_run else "Pruned"
+    if not db_path.is_file():
+        console.print(f"{verb} 0 entries.")
+        return
+    try:
+        with ResponseCache(path=cache_dir) as cache:
+            removed = cache.prune(
+                max_age_seconds=(
+                    None if max_age_days is None else max_age_days * 86_400
+                ),
+                max_entries=max_entries,
+                dry_run=dry_run,
+            )
+    except PromptTestError as exc:
+        err_console.print(f"[red]Error:[/red] {redact_text(str(exc))}")
+        raise typer.Exit(code=1) from exc
+    suffix = " (dry run)" if dry_run else ""
+    console.print(f"{verb} {removed} entries.{suffix}")
