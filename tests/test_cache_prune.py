@@ -118,10 +118,7 @@ def test_cli_prune_missing_cache_reports_zero(tmp_path: Path) -> None:
     assert "Pruned 0 entries" in result.output
 
 
-@pytest.mark.parametrize(
-    "args",
-    [[], ["--max-age-days=-1"], ["--max-entries=-1"]],
-)
+@pytest.mark.parametrize("args", [[], ["--max-age-days=-1"], ["--max-entries=-1"]])
 def test_cli_prune_validation_exits_2(tmp_path: Path, args: list[str]) -> None:
     result = runner.invoke(app, ["cache", "prune", *args, "-d", str(tmp_path / "cache")])
     assert result.exit_code == 2, result.output
