@@ -38,9 +38,7 @@ def _seed(
 
 
 def test_prune_by_max_age(
-    tmp_path: Path,
-    sample_request: PromptRequest,
-    sample_response: PromptResponse,
+    tmp_path: Path, sample_request: PromptRequest, sample_response: PromptResponse
 ) -> None:
     cache_dir = _seed(tmp_path, sample_request, sample_response, [40, 10, 1])
     with ResponseCache(path=cache_dir) as cache:
@@ -72,12 +70,7 @@ def test_prune_combined_and_dry_run(
     cache_dir = _seed(tmp_path, sample_request, sample_response, [40, 20, 10, 1])
     with ResponseCache(path=cache_dir) as cache:
         # k0 is too old; k0/k1 are beyond the two newest. Union is 2, not 3.
-        assert (
-            cache.prune(
-                max_age_seconds=30 * 86_400, max_entries=2, dry_run=True
-            )
-            == 2
-        )
+        assert cache.prune(max_age_seconds=30 * 86_400, max_entries=2, dry_run=True) == 2
         assert cache.stats().entries == 4
         assert cache.prune(max_age_seconds=30 * 86_400, max_entries=2) == 2
         assert cache.stats().entries == 2
@@ -130,7 +123,5 @@ def test_cli_prune_missing_cache_reports_zero(tmp_path: Path) -> None:
     [[], ["--max-age-days=-1"], ["--max-entries=-1"]],
 )
 def test_cli_prune_validation_exits_2(tmp_path: Path, args: list[str]) -> None:
-    result = runner.invoke(
-        app, ["cache", "prune", *args, "-d", str(tmp_path / "cache")]
-    )
+    result = runner.invoke(app, ["cache", "prune", *args, "-d", str(tmp_path / "cache")])
     assert result.exit_code == 2, result.output
