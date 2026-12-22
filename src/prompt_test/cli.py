@@ -537,9 +537,7 @@ def cache_prune(
 ) -> None:
     """Prune old and/or excess entries from the SQLite cache."""
     if max_age_days is None and max_entries is None:
-        raise typer.BadParameter(
-            "Provide at least one of --max-age-days or --max-entries."
-        )
+        raise typer.BadParameter("Provide at least one of --max-age-days or --max-entries.")
     if max_age_days is not None and max_age_days < 0:
         raise typer.BadParameter("--max-age-days must be non-negative.")
     if max_entries is not None and max_entries < 0:
@@ -558,9 +556,7 @@ def cache_prune(
     try:
         with ResponseCache(path=cache_dir) as cache:
             removed = cache.prune(
-                max_age_seconds=(
-                    None if max_age_days is None else max_age_days * 86_400
-                ),
+                max_age_seconds=(None if max_age_days is None else max_age_days * 86_400),
                 max_entries=max_entries,
                 dry_run=dry_run,
             )
