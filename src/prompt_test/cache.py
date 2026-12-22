@@ -435,20 +435,20 @@ class ResponseCache:
                 self._handle_db_error(exc)
                 return 0
 
-    def prune(self, *, max_age_days: float | None = None, max_entries: int | None = None, dry_run: bool = False) -> int:
+    def prune(self, *, max_age_seconds: float | None = None, max_entries: int | None = None, dry_run: bool = False) -> int:
         """Remove old and/or excess entries; return the number removed.
 
         With ``dry_run``, report how many entries would be removed without
         deleting anything. At least one limit is required and limits must
         be non-negative.
         """
-        if max_age_days is None and max_entries is None:
-            raise ValueError("Provide at least one of max_age_days or max_entries.")
-        if max_age_days is not None and max_age_days < 0:
-            raise ValueError("max_age_days must be non-negative.")
+        if max_age_seconds is None and max_entries is None:
+            raise ValueError("Provide at least one of max_age_seconds or max_entries.")
+        if max_age_seconds is not None and max_age_seconds < 0:
+            raise ValueError("max_age_seconds must be non-negative.")
         if max_entries is not None and max_entries < 0:
             raise ValueError("max_entries must be non-negative.")
-        cutoff = None if max_age_days is None else time.time() - max_age_days * 86_400
+        cutoff = None if max_age_seconds is None else time.time() - max_age_seconds
         with self._lock:
             try:
                 conn = self._ensure_connection()
