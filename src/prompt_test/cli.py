@@ -5,7 +5,7 @@ Provides:
 - ``prompt-test run [pytest_args...]``: run pytest with JSON reporting & Rich summary.
 - ``prompt-test diff [git_ref]``: compare current run against a git ref or baseline file.
 - ``prompt-test report``: render standalone HTML and/or JUnit XML reports.
-- ``prompt-test cache clear|stats``: manage the SQLite response cache.
+- ``prompt-test cache clear|stats|prune``: manage the SQLite response cache.
 - ``prompt-test --version``: print the installed version.
 """
 
@@ -47,7 +47,7 @@ app = typer.Typer(
 )
 cache_app = typer.Typer(
     name="cache",
-    help="Inspect or clear the local SQLite prompt response cache.",
+    help="Inspect, prune, or clear the local SQLite prompt response cache.",
     no_args_is_help=True,
 )
 app.add_typer(cache_app, name="cache")
@@ -65,7 +65,7 @@ redact_secrets = true
 
 [cache]
 enabled = true
-directory = ".prompt_test_cache"
+directory = ".prompt-test-cache"
 max_entries = 10000
 
 [budget]
@@ -466,7 +466,7 @@ def cache_stats(
             "-d",
             help="Cache directory or SQLite database file path.",
         ),
-    ] = Path(".prompt_test_cache"),
+    ] = Path(".prompt-test-cache"),
 ) -> None:
     """Display SQLite cache statistics (entries, hit rate, size, path)."""
     console = Console()
@@ -499,7 +499,7 @@ def cache_clear(
             "-d",
             help="Cache directory or SQLite database file path.",
         ),
-    ] = Path(".prompt_test_cache"),
+    ] = Path(".prompt-test-cache"),
 ) -> None:
     """Remove all cached prompt responses from the SQLite cache."""
     console = Console()
@@ -508,7 +508,6 @@ def cache_clear(
     try:
         with ResponseCache(path=cache_dir) as cache:
             removed = cache.clear()
-            db_path = cache.path
     except PromptTestError as exc:
         err_console.print(f"[red]Error:[/red] {redact_text(str(exc))}")
         raise typer.Exit(code=1) from exc
