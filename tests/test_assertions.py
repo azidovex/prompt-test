@@ -12,6 +12,7 @@ import pytest
 
 from prompt_test.assertions import (
     assert_all,
+    assert_char_count,
     assert_contains,
     assert_json_schema,
     assert_max_cost,
@@ -22,6 +23,8 @@ from prompt_test.assertions import (
     assert_regex,
     assert_semantic_similar,
     assert_semantic_similarity,
+    assert_word_count,
+    char_count,
     coerce_response,
     compute_similarity,
     contains,
@@ -42,6 +45,7 @@ from prompt_test.assertions import (
     semantic_similarity,
     tool_call_order,
     tool_called,
+    word_count,
 )
 from prompt_test.providers import AnthropicProvider, MockProvider, OllamaProvider, OpenAIProvider
 from prompt_test.runner import PromptTestResult
@@ -376,6 +380,84 @@ class TestBudgetAssertions:
             assert_max_cost(sample_response, 0.00001)
         with pytest.raises(ValueError, match="Cost limit"):
             max_cost(-0.01)
+
+    def test_word_count_bounds_and_edges(self) -> None:
+        assert assert_word_count("one two three", min_words=3).passed is True
+        assert assert_word_count("one two three", max_words=3).passed is True
+        assert assert_word_count("one two three", min_words=2, max_words=4).passed is True
+
+        low = word_count(min_words=4).evaluate("one two three")
+        assert low.passed is False
+        assert low.details["actual"] == 3
+        assert low.details["min_words"] == 4
+        assert low.details["max_words"] is None
+        assert "below minimum" in low.message
+
+        high = word_count(max_words=2).evaluate("one two three")
+        assert high.passed is False
+        assert high.details["actual"] == 3
+        assert high.details["max_words"] == 2
+        assert "exceeded maximum" in high.message
+
+        with pytest.raises(PromptAssertionError, match="Word count"):
+            assert_word_count("one two three", max_words=2)
+
+        assert word_count(max_words=0).evaluate("").passed is True
+        assert word_count(min_words=1).evaluate("   \n\t ").passed is False
+        assert word_count(min_words=2, max_words=2).evaluate("héllo 👋").passed is True
+
+        with pytest.raises(ValueError, match="At least one"):
+            word_count()
+        with pytest.raises(ValueError, match="min_words"):
+            word_count(min_words=-1)
+        with pytest.raises(ValueError, match="max_words"):
+            word_count(max_words=-1)
+        with pytest.raises(ValueError, match="must be <= max_words"):
+            word_count(min_words=4, max_words=2)
+
+    def test_char_count_bounds_and_edges(self) -> None:
+        assert assert_char_count("hello", min_chars=5).passed is True
+        assert assert_char_count("hello", max_chars=5).passed is True
+        assert assert_char_count("hello", min_chars=1, max_chars=10).passed is True
+
+        low = char_count(min_chars=10).evaluate("hello")
+        assert low.passed is False
+        assert low.details["actual"] == 5
+        assert low.details["min_chars"] == 10
+        assert low.details["max_chars"] is None
+        assert "below minimum" in low.message
+
+        high = char_count(max_chars=3).evaluate("hello")
+        assert high.passed is False
+        assert high.details["actual"] == 5
+        assert high.details["max_chars"] == 3
+        assert "exceeded maximum" in high.message
+
+        with pytest.raises(PromptAssertionError, match="Character count"):
+            assert_char_count("hello", min_chars=10)
+
+        assert char_count(max_chars=0).evaluate("").passed is True
+        assert char_count(min_chars=1, max_chars=1).evaluate("👋").passed is True
+        assert char_count(min_chars=5, max_chars=5).evaluate("héllo").passed is True
+        assert char_count(min_chars=2, max_chars=2).evaluate("👋👋").passed is True
+
+        with pytest.raises(ValueError, match="At least one"):
+            char_count()
+        with pytest.raises(ValueError, match="min_chars"):
+            char_count(min_chars=-1)
+        with pytest.raises(ValueError, match="max_chars"):
+            char_count(max_chars=-1)
+        with pytest.raises(ValueError, match="must be <= max_chars"):
+            char_count(min_chars=6, max_chars=2)
+
+    def test_result_word_and_char_count_methods(self, sample_request: PromptRequest) -> None:
+        response = PromptResponse(content="hello 👋 world", model="m", provider="mock")
+        result = PromptTestResult(request=sample_request, response=response)
+        assert result.assert_word_count(min_words=2, max_words=4) is result
+        assert result.assert_char_count(min_chars=1, max_chars=20) is result
+        assert len(result.assertions) == 2
+        with pytest.raises(PromptAssertionError, match="Word count"):
+            result.assert_word_count(min_words=10)
 
 
 def test_mock_tools(sample_request: PromptRequest) -> None:

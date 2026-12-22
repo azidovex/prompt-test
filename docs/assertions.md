@@ -75,6 +75,8 @@ result.assert_llm_judge(rubric)
 - `max_tokens(limit, *, kind="total")` — Enforces a token ceiling (`kind` can be `"total"`, `"prompt"`, or `"completion"`).
 - `max_latency_ms(limit_ms)` — Fails if response latency exceeds `limit_ms`.
 - `max_cost(limit_usd)` — Fails if estimated USD cost exceeds `limit_usd`.
+- `word_count(min_words=None, max_words=None)` ? Enforces a word-count range using whitespace-separated words. At least one bound is required.
+- `char_count(min_chars=None, max_chars=None)` ? Enforces a character-count range using Unicode code points. At least one bound is required.
 
 ### Custom Assertions & `assert_all`
 
