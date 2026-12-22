@@ -93,8 +93,7 @@ def test_cli_prune_dry_run_then_real(
 ) -> None:
     cache_dir = _seed(tmp_path, sample_request, sample_response, [40, 1])
     dry = runner.invoke(
-        app,
-        ["cache", "prune", "--max-age-days", "30", "--dry-run", "-d", str(cache_dir)],
+        app, ["cache", "prune", "--max-age-days", "30", "--dry-run", "-d", str(cache_dir)]
     )
     assert dry.exit_code == 0, dry.output
     assert "Would prune 1" in dry.output
