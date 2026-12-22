@@ -435,7 +435,13 @@ class ResponseCache:
                 self._handle_db_error(exc)
                 return 0
 
-    def prune(self, *, max_age_seconds: float | None = None, max_entries: int | None = None, dry_run: bool = False) -> int:
+    def prune(
+        self,
+        *,
+        max_age_seconds: float | None = None,
+        max_entries: int | None = None,
+        dry_run: bool = False,
+    ) -> int:
         """Remove old and/or excess entries; return the number removed.
 
         With ``dry_run``, report how many entries would be removed without
