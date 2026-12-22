@@ -435,6 +435,59 @@ class ResponseCache:
                 self._handle_db_error(exc)
                 return 0
 
+    def prune(self, *, max_age_days: float | None = None, max_entries: int | None = None, dry_run: bool = False) -> int:
+        """Remove old and/or excess entries; return the number removed.
+
+        With ``dry_run``, report how many entries would be removed without
+        deleting anything. At least one limit is required and limits must
+        be non-negative.
+        """
+        if max_age_days is None and max_entries is None:
+            raise ValueError("Provide at least one of max_age_days or max_entries.")
+        if max_age_days is not None and max_age_days < 0:
+            raise ValueError("max_age_days must be non-negative.")
+        if max_entries is not None and max_entries < 0:
+            raise ValueError("max_entries must be non-negative.")
+        cutoff = None if max_age_days is None else time.time() - max_age_days * 86_400
+        with self._lock:
+            try:
+                conn = self._ensure_connection()
+                if dry_run:
+                    keys: set[str] = set()
+                    if cutoff is not None:
+                        rows = conn.execute(
+                            "SELECT cache_key FROM cache_entries WHERE created_at < ?",
+                            (cutoff,),
+                        )
+                        keys.update(row[0] for row in rows)
+                    if max_entries is not None:
+                        rows = conn.execute(
+                            "SELECT cache_key FROM cache_entries "
+                            "ORDER BY created_at DESC, cache_key ASC LIMIT -1 OFFSET ?",
+                            (max_entries,),
+                        )
+                        keys.update(row[0] for row in rows)
+                    return len(keys)
+                removed = 0
+                if cutoff is not None:
+                    cursor = conn.execute(
+                        "DELETE FROM cache_entries WHERE created_at < ?", (cutoff,)
+                    )
+                    removed += max(cursor.rowcount, 0)
+                if max_entries is not None:
+                    cursor = conn.execute(
+                        "DELETE FROM cache_entries WHERE cache_key IN ("
+                        "SELECT cache_key FROM cache_entries "
+                        "ORDER BY created_at DESC, cache_key ASC LIMIT -1 OFFSET ?)",
+                        (max_entries,),
+                    )
+                    removed += max(cursor.rowcount, 0)
+                conn.commit()
+                return removed
+            except sqlite3.DatabaseError as exc:
+                self._handle_db_error(exc)
+                return 0
+
     def stats(self) -> CacheStats:
         """Return cache statistics including entry count, hit rate, and disk size."""
         with self._lock:
