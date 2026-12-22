@@ -99,9 +99,7 @@ def test_cli_prune_dry_run_then_real(
     assert "Would prune 1" in dry.output
     with ResponseCache(path=cache_dir) as cache:
         assert cache.stats().entries == 2
-    real = runner.invoke(
-        app, ["cache", "prune", "--max-age-days", "30", "-d", str(cache_dir)]
-    )
+    real = runner.invoke(app, ["cache", "prune", "--max-age-days", "30", "-d", str(cache_dir)])
     assert real.exit_code == 0, real.output
     assert "Pruned 1" in real.output
     with ResponseCache(path=cache_dir) as cache:
@@ -110,8 +108,7 @@ def test_cli_prune_dry_run_then_real(
 
 def test_cli_prune_missing_cache_reports_zero(tmp_path: Path) -> None:
     result = runner.invoke(
-        app,
-        ["cache", "prune", "--max-entries", "2", "-d", str(tmp_path / "missing")],
+        app, ["cache", "prune", "--max-entries", "2", "-d", str(tmp_path / "missing")]
     )
     assert result.exit_code == 0, result.output
     assert "Pruned 0 entries" in result.output
