@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added offline `language_is` and `PromptTestResult.assert_language_is` checks for eight languages.
 - JSON and Markdown output formats for `prompt-test cache stats`, with secret-bearing paths redacted.
 - Added `word_count` and `char_count` length-budget assertions (plus `assert_word_count` / `assert_char_count` helpers and `PromptTestResult` chaining methods).
 

@@ -27,6 +27,18 @@ result = prompt_runner.run("Summarize the quarterly report.")
 - `not_contains(substring, *, case_sensitive=True)` — Asserts that `response.content` does not contain `substring`.
 - `regex(pattern, *, flags=0)` — Asserts that `response.content` matches the regular expression `pattern`.
 
+### Response language
+
+Use `result.assert_language_is("es")` or `language_is("es", min_confidence=0.7)`.
+Supported codes are `en`, `es`, `fr`, `de`, `pt`, `ja`, `zh`, and `ar`.
+
+The expected language must win outright and reach the threshold (default 0.6).
+The score estimates the share of letters in a script. For Latin text, distinct common
+words divide that share among languages. Empty responses, ties and missing evidence fail.
+This offline heuristic can misclassify short replies and unsupported languages. For
+example, it treats Han text without kana as Chinese and Arabic script as Arabic.
+Diagnostics include language codes and scores without quoting the response.
+
 ### Structured JSON Schema
 
 - `json_schema(schema, *, extract_fenced=True)` — Parses JSON (optionally extracting from a ```` ```json ... ``` ```` code fence) and validates it against a JSON Schema using `jsonschema`. Malformed JSON produces a clean failing `AssertionResult` rather than an unhandled crash.
