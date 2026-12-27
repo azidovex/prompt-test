@@ -408,7 +408,7 @@ Planned milestones and starter issues (labeled `good first issue`):
 - [ ] **OpenAI-compatible & vLLM / Groq / Together provider preset** — thin base-URL preset on top of `OpenAIProvider`.
 - [ ] **Structured tool-call / function-calling assertions** — assert tool name, argument schema, and call ordering.
 - [ ] **Multi-model comparison matrix (`@pytest.mark.prompt_matrix`)** — compare outputs, cost, and latency side-by-side across models.
-- [ ] **JSONL / CSV dataset parametrization helper** — ergonomic golden-dataset loader for `pytest.mark.parametrize`.
+- [x] **JSONL / CSV dataset parametrization helper** — ergonomic golden-dataset loader for `pytest.mark.parametrize`.
 - [ ] **Interactive HTML report search & filter bar** — filter by status, flakiness threshold, or provider without external JS deps.
 
 ---
