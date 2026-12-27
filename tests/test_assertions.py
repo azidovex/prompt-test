@@ -33,6 +33,7 @@ from prompt_test.assertions import (
     evaluate_assertions,
     extract_json_text,
     json_schema,
+    language_is,
     lexical_cosine_similarity,
     max_cost,
     max_latency_ms,
@@ -438,6 +439,51 @@ class TestBudgetAssertions:
             min_chars=10, max_chars=30
         )
         assert [a.name for a in result.assertions] == ["word_count", "char_count"]
+
+
+@pytest.mark.parametrize(
+    ("lang", "text"),
+    [
+        ("en", "This is the answer in English."),
+        ("es", "Hola, ¿cómo estás? Gracias por la respuesta."),
+        ("fr", "Bonjour, ceci est une réponse en français."),
+        ("de", "Das ist eine Antwort auf Deutsch."),
+        ("pt", "Olá, esta é uma resposta em português."),
+        ("ja", "今日は日本語で答えます。"),
+        ("zh", "这是中文回答。"),
+        ("pt", "Bom dia!"),
+        ("de", "Guten Morgen!"),
+        ("es", "Buenos días, ¿qué tal?"),
+        ("ar", "مرحبا بالعالم"),
+    ],
+)
+def test_language_is(lang: str, text: str) -> None:
+    result = language_is(lang)(text)
+    assert result.passed and result.details["detected"] == lang
+    assert not language_is("es" if lang == "en" else "en")(text).passed
+
+
+def test_language_uncertainty_and_threshold() -> None:
+    for text in ("", "123 !", "de", "hello bonjour"):
+        assert not language_is("fr", 0)(text).passed
+    mixed = "hello 中文"
+    result = language_is("en")(mixed)
+    assert result.passed and result.score == pytest.approx(5 / 7)
+    assert not language_is("en", 0.8)(mixed).passed
+    assert not language_is("zh", 0.1)(mixed).passed
+    with pytest.raises(ValueError):
+        language_is("unknown")
+    with pytest.raises(ValueError):
+        language_is("en", 1.1)
+
+
+def test_language_chain_and_privacy(sample_request: PromptRequest) -> None:
+    response = PromptResponse(content="Hello world, private-note", model="m", provider="mock")
+    result = PromptTestResult(request=sample_request, response=response)
+    assert result.assert_language_is("EN") is result
+    failure = language_is("de")(response)
+    assert not failure.passed
+    assert "private-note" not in failure.model_dump_json()
 
 
 def test_mock_tools(sample_request: PromptRequest) -> None:

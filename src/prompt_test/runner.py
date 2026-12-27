@@ -16,6 +16,7 @@ from prompt_test.assertions import (
     contains,
     custom,
     json_schema,
+    language_is,
     llm_judge,
     max_cost,
     max_latency_ms,
@@ -313,6 +314,12 @@ class PromptTestResult:
     def assert_max_cost(self, limit_usd: float) -> PromptTestResult:
         """Assert that response cost does not exceed *limit_usd*."""
         return self._run_assertion(max_cost(limit_usd))
+
+    def assert_language_is(
+        self, expected_lang: str, min_confidence: float = 0.6
+    ) -> PromptTestResult:
+        """Check the dominant language of the response."""
+        return self._run_assertion(language_is(expected_lang, min_confidence))
 
     def assert_word_count(
         self,

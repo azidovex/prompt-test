@@ -29,6 +29,7 @@ from prompt_test.assertions.judge import (
     llm_judge,
     parse_judge_verdict,
 )
+from prompt_test.assertions.language import language_is
 from prompt_test.assertions.safety import (
     assert_not_toxic,
     not_toxic,
@@ -91,6 +92,7 @@ __all__ = [
     "evaluate_assertions",
     "extract_json_text",
     "json_schema",
+    "language_is",
     "lexical_cosine_similarity",
     "llm_judge",
     "max_cost",
