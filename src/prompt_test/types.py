@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from prompt_test.security import redact_data, redact_text
 
@@ -92,6 +92,10 @@ class JudgeParseError(PromptTestError):
 
 class CacheError(PromptTestError):
     """Raised on unrecoverable cache storage errors."""
+
+
+class DatasetError(PromptTestError):
+    """Raised when a dataset file is missing, malformed, or has invalid IDs."""
 
 
 # ---------------------------------------------------------------------------
@@ -384,6 +388,48 @@ class RunSummary(BaseModel):
     cache_misses: int = Field(default=0, ge=0)
     trials: list[TrialResult] = Field(default_factory=list)
     provider_breakdown: dict[str, ProviderStats] = Field(default_factory=dict)
+
+
+# ---------------------------------------------------------------------------
+# Dataset Models
+# ---------------------------------------------------------------------------
+
+
+class DatasetCase(BaseModel):
+    """One row of an evaluation dataset, ready for ``pytest.mark.parametrize``.
+
+    Attributes:
+        id: Readable identifier. pytest uses it as the node ID for the case.
+        data: Row values, keyed by column name (CSV) or JSON key (JSONL).
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(min_length=1)
+    data: dict[str, Any]
+
+    @field_validator("id", mode="before")
+    @classmethod
+    def _coerce_id(cls, value: Any) -> Any:
+        """Accept integer JSON/CSV identifiers, but not booleans or None."""
+        if isinstance(value, bool) or value is None:
+            return value
+        if isinstance(value, int):
+            return str(value)
+        return value
+
+    @field_validator("id")
+    @classmethod
+    def _reject_blank_id(cls, value: str) -> str:
+        if not value.strip():
+            msg = "id must not be blank"
+            raise ValueError(msg)
+        return value
+
+    @property
+    def __name__(self) -> str:
+        """Return ``id`` so pytest uses it as the node ID without ``ids=``."""
+        return self.id
 
 
 # ---------------------------------------------------------------------------

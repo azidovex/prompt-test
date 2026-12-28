@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - JSON and Markdown output formats for `prompt-test cache stats`, with secret-bearing paths redacted.
 - Added `word_count` and `char_count` length-budget assertions (plus `assert_word_count` / `assert_char_count` helpers and `PromptTestResult` chaining methods).
+- Added `load_dataset(path, id_field=...)` to load `.jsonl` and `.csv` golden datasets into `DatasetCase` objects for `pytest.mark.parametrize`, with readable node IDs and `DatasetError` validation messages.
 
 ## [0.1.1] - 2026-12-17
 

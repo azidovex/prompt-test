@@ -62,6 +62,7 @@ from prompt_test.costs import (
     get_model_pricing,
     register_model_pricing,
 )
+from prompt_test.datasets import load_dataset
 from prompt_test.flakiness import (
     TrialRunner,
     arun_trials,
@@ -104,6 +105,8 @@ from prompt_test.types import (
     BudgetExceededError,
     CacheConfig,
     CacheError,
+    DatasetCase,
+    DatasetError,
     EmbeddingProvider,
     JudgeParseError,
     JudgeRubric,
@@ -150,6 +153,8 @@ __all__ = [
     "CacheStats",
     "CacheStore",
     "ConfigError",
+    "DatasetCase",
+    "DatasetError",
     "DelimiterBlock",
     "EmbedCallable",
     "EmbedderInput",
@@ -231,6 +236,7 @@ __all__ = [
     "lexical_cosine_similarity",
     "llm_judge",
     "load_config",
+    "load_dataset",
     "max_cost",
     "max_latency_ms",
     "max_tokens",

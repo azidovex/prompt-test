@@ -89,6 +89,32 @@ pytest -v
 prompt-test run -v
 ```
 
+## Parametrize Over a Dataset
+
+Use `load_dataset` to run one test over rows from a `.jsonl` or `.csv` file. Each row becomes a `DatasetCase` with `.data` (the row values) and `.id`. pytest uses `.id` as the node ID. So the test name is readable in the terminal, HTML and JUnit reports, and diff reports.
+
+`golden.jsonl`:
+
+```json
+{"case_id": "double-charge", "prompt": "I was billed twice!", "expected": "billing"}
+{"case_id": "login-fails", "prompt": "I cannot log in.", "expected": "technical"}
+```
+
+```python
+import pytest
+from prompt_test import load_dataset
+
+CASES = load_dataset("golden.jsonl", id_field="case_id")
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_ticket(case, prompt_runner):
+    result = prompt_runner.run(case.data["prompt"])
+    result.assert_contains(case.data["expected"])
+```
+
+Run `pytest -v` to see `test_ticket[double-charge]` and `test_ticket[login-fails]`. If you omit `id_field`, the loader uses the row field named `id`, or the row number. A bad row raises `DatasetError` with the file name and the row number.
+
 ## Switch to Local Ollama
 
 When you are ready to test against a real local LLM for free:
